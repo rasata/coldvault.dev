@@ -1,0 +1,75 @@
+# coldvault.dev — the scanners of the audit, pinned and declarative.
+# Read by scripts/scan-lock.sh. (Pattern adapted from CybeDefend's scanners.lock.)
+#
+# One tool per line, SIX fields separated by "|":
+#   name     the tool, and the base name of its file in reports/
+#   type     the finding family: sast | sca | sbom | secret | iac | cicd |
+#            container | context
+#              - "sbom"    : a component inventory sent/kept alongside the sca run
+#              - "context" : a map the synthesis reads; never merged into findings
+#   tier     core    : the always-on base of the check (fast, every repo)
+#            deep    : stack-specific tools, run only when `when` matches
+#            context : maps and reachability graphs for the synthesis
+#   when     which targets the tool fits — markers separated by ",", ANY one is
+#            enough:
+#              always                : every audit
+#              ext:py                : a file with that extension anywhere in target/
+#              name:go.mod           : a file with that exact name anywhere
+#              dir:.github/workflows : a folder (from target/ root)
+#              path:config/routes.rb : that exact file (from target/ root)
+#   network  none   : MUST run with no network (code scanners; default intent).
+#                     scan-lock.sh enforces it with `unshare -n` when it can and
+#                     records whether the isolation actually held.
+#            bridge : the tool downloads its own advisory DB or reads modules.
+#   command  what runs, cwd = the coldvault repo root (NEVER inside target/).
+#            Placeholders: {src} target/ (read only), {out} reports/, {cache}
+#            the tools' cache dir, {rules} rules/, {yara} the YARA rules dir.
+#            A command that must run with cwd = target/ (a module-aware analyzer)
+#            starts with the token "TARGETCWD " — the runner cd's into target/ for
+#            that one tool only. Each command writes its own output file (via a
+#            flag or a `>` redirect); the runner captures diagnostics to
+#            {out}/<name>.log and never has to guess an extension.
+#
+# WHY THIS FILE EXISTS
+#   * Reproducible selection: the same stack picks the same tools on every host.
+#   * Isolation by default: code scanners declare `network none`; the frozen
+#     target/ tree must not phone home mid-scan (telemetry, rule fetch).
+#   * One SCA tool owns the dependency picture per run (trivy fs): a second would
+#     double-count the closure. SAST/secret/iac may stack (each keeps its file).
+#
+# VERSION PINNING
+#   The tool binaries come from the coldvault devcontainer image, which pins them
+#   (see .devcontainer/). This file pins *which* tools run and *how* they are
+#   invoked; the image pins their versions. A tool absent from $PATH is skipped
+#   and named in reports/00-scan-manifest.json — scan-lock.sh installs nothing.
+
+# ─── core: always on ──────────────────────────────────────────────────────────
+semgrep|sast|core|always|none|semgrep --config p/owasp-top-ten --config p/security-audit --config p/cwe-top-25 --config p/command-injection --config p/xss --config p/sqli --config p/jwt --config p/secrets --config p/insecure-transport --config p/github-actions --config {rules}/semgrep --sarif --output {out}/sast-semgrep.sarif --metrics=off {src}
+osv-scanner|sca|core|always|bridge|osv-scanner --recursive --format sarif --output {out}/sca-osv.sarif {src}
+trivy-fs|sca|core|always|bridge|trivy fs --scanners vuln,license,misconfig --format sarif --output {out}/sca-trivy.sarif {src}
+syft-sbom|sbom|core|always|none|syft {src} -o cyclonedx-json={out}/sbom.cdx.json
+gitleaks|secret|core|always|none|gitleaks dir {src} --redact --no-banner --exit-code 0 --report-format sarif --report-path {out}/secrets-gitleaks.sarif
+trivy-config|iac|core|always|none|trivy config --skip-check-update --format sarif --output {out}/iac-trivy-config.sarif {src}
+zizmor|cicd|core|dir:.github/workflows|none|zizmor --offline --no-exit-codes --format sarif {src} > {out}/cicd-zizmor.sarif
+
+# ─── deep: by stack ───────────────────────────────────────────────────────────
+grype|sca|deep|always|bridge|grype sbom:{out}/sbom.cdx.json -o sarif={out}/sca-grype.sarif
+bandit|sast|deep|ext:py|none|bandit -r {src} -s B101 -f sarif -o {out}/sast-bandit.sarif --exit-zero
+njsscan|sast|deep|ext:js,ext:ts,ext:jsx,ext:tsx|none|njsscan --sarif -o {out}/sast-njsscan.sarif {src}
+retire|sca|deep|ext:js,ext:ts,name:package.json|bridge|retire --path {src} --outputformat jsonsimple --outputpath {out}/sca-retire.json
+gosec|sast|deep|name:go.mod|none|TARGETCWD gosec -fmt sarif -out {out}/sast-gosec.sarif -no-fail ./...
+staticcheck|sast|deep|name:go.mod|none|TARGETCWD staticcheck -f json ./... > {out}/sast-staticcheck.json
+cppcheck|sast|deep|ext:c,ext:cpp,ext:h,ext:hpp,ext:cc,ext:cxx|none|cppcheck --enable=all --inconclusive --xml --xml-version=2 --output-file={out}/sast-cppcheck.xml {src}
+flawfinder|sast|deep|ext:c,ext:cpp,ext:h,ext:hpp,ext:cc,ext:cxx|none|flawfinder --dataonly --sarif {src} > {out}/sast-flawfinder.sarif
+brakeman|sast|deep|path:config/routes.rb|none|brakeman -q -o {out}/sast-brakeman.json -f json {src}
+psalm|sast|deep|ext:php|none|psalm --output-format=sarif --report={out}/sast-psalm.sarif --root={src}
+phpstan|sast|deep|ext:php|none|phpstan analyse --error-format=json --level=max {src} > {out}/sast-phpstan.json
+shellcheck|sast|deep|ext:sh|none|bash -c 'find {src} -name "*.sh" -type f -print0 | xargs -0 -r shellcheck -f json' > {out}/sast-shellcheck.json
+checkov|iac|deep|ext:tf,name:Dockerfile,dir:k8s,dir:helm,dir:charts,ext:bicep,name:serverless.yml|none|checkov -d {src} --skip-download --soft-fail --quiet --compact -o sarif --output-file-path {out}/iac-checkov
+hadolint|iac|deep|name:Dockerfile|none|bash -c 'hadolint -f sarif {src}/Dockerfile' > {out}/iac-hadolint.sarif
+poutine|cicd|deep|dir:.github/workflows,name:.gitlab-ci.yml,name:azure-pipelines.yml,dir:.tekton|none|poutine analyze_local {src} --format sarif --quiet --disable-version-check > {out}/cicd-poutine.sarif
+yara|sast|deep|always|none|bash -c 'yara -r -w {yara}/yara-rules {src} || true' > {out}/malware-yara.txt
+capa|context|deep|ext:exe,ext:dll,ext:so,ext:dylib|none|capa -j {src} > {out}/context-capa.json
+
+# ─── context: read by the synthesis, never merged into findings ────────────────
+govulncheck|context|context|name:go.mod|bridge|TARGETCWD govulncheck -format sarif ./... > {out}/context-govulncheck.sarif

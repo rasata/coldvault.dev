@@ -13,11 +13,24 @@ log "coldvault.dev — full audit starting"
 log "Target: $TARGET_DIR"
 log "Reports: $REPORTS_DIR"
 
-bash "$REPO_ROOT/scripts/scan-secrets.sh"
-bash "$REPO_ROOT/scripts/scan-deps.sh"
-bash "$REPO_ROOT/scripts/scan-sast.sh"
-bash "$REPO_ROOT/scripts/scan-iac.sh"
-bash "$REPO_ROOT/scripts/scan-malware.sh"
+# Declarative registry runner selects + isolates the scanners that fit the
+# closure (see scripts/scanners.lock). Falls back to the per-language scripts if
+# the lock or its runner is somehow unavailable.
+if [[ -f "$REPO_ROOT/scripts/scanners.lock" ]]; then
+  bash "$REPO_ROOT/scripts/scan-lock.sh" || true
+else
+  warn "scanners.lock missing — using legacy per-language scan scripts"
+  bash "$REPO_ROOT/scripts/scan-secrets.sh"
+  bash "$REPO_ROOT/scripts/scan-deps.sh"
+  bash "$REPO_ROOT/scripts/scan-sast.sh"
+  bash "$REPO_ROOT/scripts/scan-iac.sh"
+  bash "$REPO_ROOT/scripts/scan-malware.sh"
+fi
+
+# Normalise findings + package closure into a triage worklist (judged in-session).
+if [[ -f "$REPO_ROOT/scripts/triage.py" ]]; then
+  python3 "$REPO_ROOT/scripts/triage.py" digest || true
+fi
 
 log "Shell scans complete — now running Claude-driven synthesis (defensive-payload-analysis, findings.json, SUMMARY.md)"
 log "Once SUMMARY.md exists in reports/, render-report.sh will produce reports/SUMMARY.html."

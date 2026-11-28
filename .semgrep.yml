@@ -1,0 +1,41 @@
+# Semgrep configuration for coldvault.dev.
+#
+# Consumed by scripts/scan-lock.sh (the `semgrep` entry in scanners.lock) and by
+# scripts/scan-sast.sh. (Convention adapted from xalgorix's .semgrep.yml.)
+#
+# Conventions
+#  - Public registry rulesets are applied by their `p/<name>` shortcuts; they are
+#    listed here for traceability and MUST stay in sync with scanners.lock.
+#  - First-party rules tailored to the kind of code coldvault audits (untrusted
+#    third-party libraries) live in rules/semgrep/. Keep them scoped to genuine
+#    supply-chain / malware smells; noisy generic rules belong in the `p/*` packs.
+#
+# Registry packs applied (kept in sync with the `semgrep` line of scanners.lock):
+#   - p/owasp-top-ten
+#   - p/security-audit
+#   - p/cwe-top-25
+#   - p/command-injection
+#   - p/xss
+#   - p/sqli
+#   - p/jwt
+#   - p/secrets
+#   - p/insecure-transport
+#   - p/github-actions
+#
+# First-party rules: rules/semgrep/  (added via --config in scanners.lock)
+#
+# Schema reference: https://semgrep.dev/docs/writing-rules/rule-syntax
+
+rules:
+  - id: coldvault-dynamic-exec-from-decoded-string
+    message: >-
+      Dynamic code execution of a decoded/assembled string is a classic
+      dropper pattern in a dependency. Confirm what is decoded and run before
+      shipping a verdict (see surfaces/data-exfiltration.md).
+    severity: WARNING
+    languages: [javascript, typescript]
+    pattern-either:
+      - pattern: eval(Buffer.from(...).toString(...))
+      - pattern: eval(atob(...))
+      - pattern: new Function(Buffer.from(...).toString(...))
+      - pattern: new Function(atob(...))

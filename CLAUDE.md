@@ -172,6 +172,16 @@ Library-intake entry points (see §0bis):
   closure into `target/` (container-only, scripts disabled, credentials scrubbed).
 - `scripts/provenance-check.py` — certify "scanned == executed" →
   `reports/00-provenance.json`.
+- `scripts/scan-lock.sh` + `scripts/scanners.lock` — declarative scanner registry:
+  selects the tools that fit the closure, runs `network none` tools isolated, writes
+  `reports/00-scan-manifest.json`. New tools go in the lock, not a new script.
+- `scripts/triage.py` — reachability triage: `digest` → judge each finding/package
+  (`not_exploitable`/`theoretical`/`confirmed`/`waived`, with a reason) → `check`
+  (verdict provenance + dated waivers) → `apply` → `reports/00-triage.json` (gate).
+- `scripts/show-file.py` — read a possibly-secret-bearing file with values masked.
+  Use it instead of `cat` for `.env`/compose/Makefile/settings and flagged files.
+- `.claude/skills/coldvault-audit/surfaces/` — attack-surface review checklists
+  (supply-chain/mirage, data-exfiltration, native code, AI-agent packages).
 - `scripts/adapters/` — one file per ecosystem (npm implemented; others stubbed).
 
 ## 6. Skills

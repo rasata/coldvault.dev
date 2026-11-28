@@ -41,7 +41,9 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Checkout coldvault sandbox
-        uses: actions/checkout@v4
+        # Pinned by commit SHA (supply-chain hygiene): a moving tag can be
+        # repointed at malicious code. Comment records the human version.
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           submodules: false
 
@@ -65,7 +67,7 @@ jobs:
       # Build & run inside the pre-baked devcontainer so the full scanner stack
       # (semgrep, trivy, grype, gitleaks, yara, …) is present.
       - name: Fetch, certify provenance, and scan (in devcontainer)
-        uses: devcontainers/ci@v0.3
+        uses: devcontainers/ci@513af61f4de4f75d37e4438f184ba4358f0fc1ca # v0.3.1900000450
         env:
           # Forwarded into the container; NONE are Claude credentials.
           COLDVAULT_ACCEPTABLE_USE: defensive-security-research-only
@@ -101,16 +103,20 @@ jobs:
             echo "::group::provenance certification (scanned == executed?)"
             python3 scripts/provenance-check.py
             echo "::endgroup::"
-            echo "::group::deterministic scanners (secrets/deps/sast/iac/malware)"
-            bash scripts/audit-all.sh || true
+            echo "::group::deterministic scanners (declarative registry: scanners.lock)"
+            bash scripts/scan-lock.sh || true
             echo "::endgroup::"
-            echo "Raw scanner outputs + provenance report are in reports/."
+            echo "::group::triage digest (normalise findings + package closure)"
+            python3 scripts/triage.py digest || true
+            echo "::endgroup::"
+            echo "Raw scanner outputs, provenance report, scan manifest and triage"
+            echo "digest are in reports/."
             echo "Claude-driven synthesis (findings.json narrative, SUMMARY.html)"
             echo "runs in your session after 'gh run download'."
 
       - name: Upload reports artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: coldvault-reports
           path: reports/

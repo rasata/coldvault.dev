@@ -298,8 +298,12 @@ flowchart LR
 │   ├── audit-all.sh
 │   ├── fetch-target.sh        # Resolve + freeze a library closure into target/ (container-only)
 │   ├── provenance-check.py    # Certify "scanned == executed" → reports/00-provenance.json
+│   ├── scanners.lock          # Declarative scanner registry (pinned; when-markers; network isolation)
+│   ├── scan-lock.sh           # Registry runner → reports/00-scan-manifest.json
+│   ├── triage.py              # Reachability triage → reports/00-triage.json (gate); dated waivers
+│   ├── show-file.py           # Masked reader for secret-bearing files (never cat them)
 │   ├── adapters/              # One file per ecosystem (npm/pypi/go/cargo/nuget/maven/composer/pub/rubygems/swift + julia/conan/vcpkg/cran/deno/cocoapods + github/url/local)
-│   ├── scan-secrets.sh
+│   ├── scan-secrets.sh        # legacy per-language wrappers (fallback; prefer scanners.lock)
 │   ├── scan-deps.sh
 │   ├── scan-sast.sh
 │   ├── scan-malware.sh

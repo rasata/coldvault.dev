@@ -7,7 +7,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export REPO_ROOT
 export TARGET_DIR="${TARGET_DIR:-${REPO_ROOT}/target}"
-export REPORTS_DIR="${REPO_ROOT}/reports"
+export REPORTS_DIR="${REPORTS_DIR:-${REPO_ROOT}/reports}"
 export SEMGREP_RULES_DIR="${SEMGREP_RULES_DIR:-/opt/semgrep-rules}"
 export YARA_RULES_DIR="${YARA_RULES_DIR:-/opt/yara-rules}"
 
