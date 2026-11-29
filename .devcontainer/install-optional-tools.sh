@@ -17,7 +17,9 @@
 #               staticcheck, errcheck, gocritic
 #   sca       — grype, syft, dependency-check (requires java group), cyclonedx-bom, cdxgen
 #   iac       — tfsec, terrascan, checkov, kube-score, kubesec, dockle
-#   malware   — capa, oletools, binwalk, malwoverview, pefile
+#   cicd      — zizmor, poutine (CI/CD workflow scanners; baked into the core
+#               image — this group is for older images / re-installs)
+#   malware   — capa, oletools, binwalk, malwoverview, pefile, clamav
 #   rust      — Rust toolchain + cargo-audit, cargo-deny, cargo-geiger,
 #               cargo-outdated, yara-x-cli
 #   java      — default-jdk, maven, gradle
@@ -37,7 +39,7 @@ ok()   { printf "  \033[1;32m✓\033[0m %s\n" "$*"; }
 
 GROUPS=("$@")
 if [[ ${#GROUPS[@]} -eq 0 ]]; then
-  GROUPS=(secrets sast sca iac malware rust java dotnet dart php ruby cpp reverse)
+  GROUPS=(secrets sast sca iac cicd malware rust java dotnet dart php ruby cpp reverse)
 fi
 
 # ── runtime environment ────────────────────────────────────────────────────
@@ -238,6 +240,33 @@ install_iac() {
   fi
 }
 
+install_cicd() {
+  say "Group: cicd"
+  # zizmor — GitHub Actions static analysis (core-tier in scanners.lock).
+  # Ships as a maturin wheel on PyPI, so pipx installs it without a Rust toolchain.
+  pipx_install zizmor
+  ok "zizmor"
+  # poutine — multi-platform CI/CD pipeline scanner (single Go binary release).
+  if ! command -v poutine &>/dev/null; then
+    POUTINE_VERSION=1.1.6
+    case "$(uname -m)" in
+      x86_64|amd64) POUTINE_ARCH=x86_64 ;;
+      aarch64|arm64) POUTINE_ARCH=arm64 ;;
+      *) warn "poutine: unsupported arch $(uname -m) — skipped"; POUTINE_ARCH="" ;;
+    esac
+    if [[ -n "$POUTINE_ARCH" ]]; then
+      curl -fsSL \
+        "https://github.com/boostsecurityio/poutine/releases/download/v${POUTINE_VERSION}/poutine_Linux_${POUTINE_ARCH}.tar.gz" \
+        | tar -xz -C "$LOCAL_BIN" poutine \
+        && chmod +x "$LOCAL_BIN/poutine" \
+        && ok "poutine ${POUTINE_VERSION}" \
+        || warn "poutine install skipped"
+    fi
+  else
+    ok "poutine already present"
+  fi
+}
+
 install_malware() {
   say "Group: malware"
   # capa, oletools, binwalk — pipx writes to PIPX_BIN_DIR (user-local when non-root)
@@ -249,6 +278,19 @@ install_malware() {
   pipx inject flare-capa pefile || warn "pefile inject into capa skipped"
   pipx inject oletools pefile   || warn "pefile inject into oletools skipped"
   ok "capa, oletools (+ pefile), binwalk"
+  # ClamAV — signature-based malware scan (used by scan-malware.sh). The engine
+  # installs via apt; the signature DB is large and needs network, so refresh it
+  # best-effort and never fail the group if the mirror is unreachable.
+  if ! command -v clamscan &>/dev/null; then
+    # clamscan lives in `clamav`; freshclam (DB updater) in `clamav-freshclam`.
+    # Both are named explicitly because apt_install uses --no-install-recommends.
+    apt_install clamav clamav-freshclam || warn "clamav install skipped"
+  fi
+  if command -v freshclam &>/dev/null; then
+    sudo systemctl stop clamav-freshclam 2>/dev/null || true
+    sudo freshclam --quiet || warn "freshclam DB update skipped (offline?) — clamscan uses bundled/empty DB until refreshed"
+  fi
+  command -v clamscan &>/dev/null && ok "clamav (clamscan)"
 }
 
 install_rust() {
@@ -363,6 +405,7 @@ for group in "${GROUPS[@]}"; do
     sast)     install_sast     ;;
     sca)      install_sca      ;;
     iac)      install_iac      ;;
+    cicd)     install_cicd     ;;
     malware)  install_malware  ;;
     rust)     install_rust     ;;
     java)     install_java     ;;
@@ -377,6 +420,7 @@ for group in "${GROUPS[@]}"; do
       install_sast
       install_sca
       install_iac
+      install_cicd
       install_malware
       install_rust
       install_java
@@ -387,7 +431,7 @@ for group in "${GROUPS[@]}"; do
       install_cpp
       install_reverse
       ;;
-    *) warn "Unknown group: '$group'. Valid groups: secrets sast sca iac malware rust java dotnet dart php ruby cpp reverse all" ;;
+    *) warn "Unknown group: '$group'. Valid groups: secrets sast sca iac cicd malware rust java dotnet dart php ruby cpp reverse all" ;;
   esac
 done
 

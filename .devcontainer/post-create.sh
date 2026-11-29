@@ -30,6 +30,7 @@ for bin in \
     gosec govulncheck \
     trivy osv-scanner \
     hadolint \
+    zizmor poutine \
     yara \
     npm
 do
@@ -60,8 +61,9 @@ cat <<'EOF'
      python3 scripts/provenance-check.py && claude   → then: /audit
      (from your host instead: gh workflow run coldvault-audit.yml -f source=npm:<pkg>@<ver>)
 
-  Optional tools (Rust, Java, PHP, Ruby, C/C++, extra scanners):
-     bash .devcontainer/install-optional-tools.sh           # install all
-     bash .devcontainer/install-optional-tools.sh rust sca  # specific groups
+  Optional tools (Rust, Java, PHP, Ruby, C/C++, ClamAV, extra scanners):
+     bash .devcontainer/install-optional-tools.sh             # install all
+     bash .devcontainer/install-optional-tools.sh rust sca    # specific groups
+     bash .devcontainer/install-optional-tools.sh cicd malware # zizmor/poutine, clamav
 
 EOF

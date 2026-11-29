@@ -161,7 +161,16 @@ Write this JSON to `reports/findings.json`. Write a Markdown narrative to
 - Binaries/malware: `yara`, `capa`, `binwalk`, `clamscan`, `radare2`, `oletools`
 - IaC / containers: `trivy`, `tfsec`, `terrascan`, `checkov`, `hadolint`,
   `dockle`, `kubesec`, `kube-score`
+- CI/CD workflow audit: `zizmor` (core), `poutine` — scan the target's own
+  pipelines (`.github/workflows`, GitLab/Azure/Tekton)
 - SBOM: `syft`, `cdxgen`, `cyclonedx-bom`
+
+Heavyweight / language-specific tools not baked into the minimal core image
+(`clamscan`, the Rust/Java/PHP/Ruby/C-C++/.NET/Dart toolchains, extra scanners)
+install on demand with `bash .devcontainer/install-optional-tools.sh [group]` —
+groups: `secrets sast sca iac cicd malware rust java dotnet dart php ruby cpp
+reverse` (or no argument for all). A tool absent from `$PATH` is simply skipped
+and named in `reports/00-scan-manifest.json`; the scanners install nothing.
 
 Use them via the wrapper scripts in `scripts/` — they set sensible flags,
 write SARIF/JSON to `reports/`, and **never chdir into `target/`** before

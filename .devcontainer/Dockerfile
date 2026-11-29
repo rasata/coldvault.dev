@@ -111,6 +111,27 @@ RUN case "${TARGETARCH}" in \
  && chmod +x /usr/local/bin/hadolint
 
 # ---------------------------------------------------------------------------
+# 5bis. Core CI/CD workflow scanners
+# ---------------------------------------------------------------------------
+# These audit the TARGET's own pipelines (.github/workflows, GitLab/Azure/Tekton)
+# — a first-class supply-chain surface. zizmor is a `core`-tier scanner in
+# scripts/scanners.lock (runs on every repo that ships workflows), so it must be
+# baked in; poutine is `deep`-tier but small, so it ships too for a complete
+# out-of-the-box CI/CD audit. Both run offline against the frozen target/.
+# zizmor — ships as a maturin wheel on PyPI (no Rust toolchain needed to install)
+RUN pipx install "zizmor==1.33.1"
+# poutine — single Go binary from the upstream release (arch-aware)
+RUN POUTINE_VERSION=1.1.6 \
+ && case "${TARGETARCH}" in \
+      amd64) POUTINE_ARCH=x86_64 ;; \
+      arm64) POUTINE_ARCH=arm64 ;; \
+      *) echo "Unsupported TARGETARCH for poutine: ${TARGETARCH}" >&2; exit 1 ;; \
+    esac \
+ && curl -fsSL "https://github.com/boostsecurityio/poutine/releases/download/v${POUTINE_VERSION}/poutine_Linux_${POUTINE_ARCH}.tar.gz" \
+      | tar -xz -C /usr/local/bin poutine \
+ && chmod +x /usr/local/bin/poutine
+
+# ---------------------------------------------------------------------------
 # 6. Core malware / YARA
 # ---------------------------------------------------------------------------
 # Awesome YARA rules (embedded ruleset — used by scan-malware.sh and skills)
