@@ -131,21 +131,48 @@ writes `reports/00-provenance.json` with a verdict and a list of divergences
 
 The verdict `scanned_equals_executed` is **NO** if any HIGH divergence exists.
 
-## Step 4 — Static pipeline (reuse existing)
+## Step 4 — Static pipeline (declarative registry)
 
-`audit-all.sh` runs the unchanged coldvault scanners (secrets → deps → SAST → IaC
-→ malware). Do not reimplement them.
+`scripts/scan-lock.sh` runs the scanners declared in `scripts/scanners.lock`: it
+selects the tools that fit the closure (by `when` markers), runs each `network none`
+tool isolated where it can, and writes one file per tool plus
+`reports/00-scan-manifest.json` (what ran, what was skipped and why, whether
+isolation held). `scan-lock.sh --plan` previews the plan; `--depth quick` runs the
+core tier only. New tools belong in `scanners.lock`, not in a new script. (The older
+`audit-all.sh`/`scan-*.sh` remain as fallbacks.)
+
+## Step 4bis — Triage (judge every finding against the closure)
+
+`scripts/triage.py` turns raw scanner output into judged findings — the core of
+"evaluating the problems a package poses". See `references/triage-protocol.md`:
+
+1. `triage.py digest` → `reports/00-triage-digest.json` (normalised findings + the
+   package closure).
+2. Judge each finding/rule/package with a verdict and a **reason**
+   (`not_exploitable` / `theoretical` / `confirmed` / `waived`); dated waivers go in
+   `coldvault-waivers.json`.
+3. `triage.py stamp` then `triage.py check` (verdict provenance + waiver sunsets),
+   then `triage.py apply` → `reports/00-triage.json` with the **gate** (GO / REVIEW /
+   NO-GO). Only verdicts written on this machine are applied.
 
 ## Step 5 — Synthesis (in this session, with Claude)
 
 After `gh run download`, synthesise **in-session** (never in CI):
 
-1. Merge `reports/00-provenance.json → provenance_findings` into `reports/findings.json`.
-2. Invoke the analysis skills as `/audit` does: `defensive-payload-analysis`,
+1. Merge `reports/00-provenance.json → provenance_findings` into `reports/findings.json`,
+   and fold in the triage verdicts from `reports/00-triage.json`.
+2. Review the closure against the **attack-surface pages** in `surfaces/` — start with
+   `supply-chain.md` (the mirage) and `data-exfiltration.md`, then
+   `native-and-local.md` (C/C++, nginx modules, PHP/Node native extensions) and
+   `ai-agents.md` (MCP / agent-tool packages) when the closure has that code.
+3. Invoke the analysis skills as `/audit` does: `defensive-payload-analysis`,
    `supply-chain-risk-auditor`, `variant-analysis`, etc.
-3. Write `reports/SUMMARY.md` and run `html-report-renderer` → `reports/SUMMARY.html`.
-4. Lead the report with the provenance verdict: **"Scanned == what will execute? YES/NO"**,
-   then severity counts and a go/no-go recommendation.
+4. **Never `cat` a file that may hold a secret** (`.env`, compose, Makefile,
+   settings, or any file a scan flagged). Read it with `scripts/show-file.py`, which
+   masks values. Report a secret's file, line and kind — never its value.
+5. Write `reports/SUMMARY.md` and run `html-report-renderer` → `reports/SUMMARY.html`.
+6. Lead the report with the provenance verdict: **"Scanned == what will execute? YES/NO"**,
+   then the triage gate, severity counts and a go/no-go recommendation.
 
 ## API-key safety (do not skip)
 

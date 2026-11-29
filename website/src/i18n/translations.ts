@@ -76,6 +76,15 @@ export type Dictionary = {
     github: string;
     poweredBy: string;
   };
+  libAudit: {
+    badge: string;
+    title1: string;
+    title2: string;
+    desc: string;
+    items: { title: string; desc: string }[];
+    ecosystemsLabel: string;
+    cta: string;
+  };
   commandsPage: {
     meta: { title: string; description: string };
     nav: { back: string };
@@ -89,9 +98,17 @@ export type Dictionary = {
     };
     commandsSection: { badge: string; heading: string; description: string };
     skillsSection: { badge: string; heading: string; description: string };
+    toolsSection: { badge: string; heading: string; description: string };
     outputLabel: string;
     cta: { title: string; description: string; button: string };
     descriptions: {
+      cmd_coldvault_audit: string;
+      skill_coldvault_audit: string;
+      tool_fetch_target: string;
+      tool_provenance_check: string;
+      tool_scan_lock: string;
+      tool_triage: string;
+      tool_show_file: string;
       cmd_audit: string;
       cmd_defensive_payload_analysis: string;
       cmd_scan_deps: string;
@@ -220,6 +237,32 @@ export const translations: Record<Locale, Dictionary> = {
       github: "GitHub",
       poweredBy: "Powered by Claude Code",
     },
+    libAudit: {
+      badge: "NEW · LIBRARY AUDIT",
+      title1: "Vet a dependency",
+      title2: "before you install it",
+      desc: "Point /coldvault-audit at a pinned coordinate. Coldvault resolves the full transitive closure inside a disposable GitHub container, certifies that what was scanned is what will execute, and hands back a go/no-go verdict — nothing ever installs on your machine.",
+      items: [
+        {
+          title: "Scanned == executed",
+          desc: "Every dependency is pinned with its integrity hash, install scripts off. Overrides, install hooks and non-registry sources are flagged in 00-provenance.json — the “mirage” has nowhere to hide.",
+        },
+        {
+          title: "Declarative scanner registry",
+          desc: "scanners.lock pins which tools run and how. Each audit picks the ones that fit the stack, runs code scanners with no network, and records what ran in a manifest.",
+        },
+        {
+          title: "Reachability triage",
+          desc: "Every finding gets a verdict with a reason — not exploitable, theoretical, confirmed or waived. Waivers carry a sunset date. The gate answers GO, REVIEW or NO-GO.",
+        },
+        {
+          title: "No key to steal",
+          desc: "The container that touches untrusted code carries no Claude credential, and secret-bearing files are read masked. Synthesis happens back in your session.",
+        },
+      ],
+      ecosystemsLabel: "Ecosystems covered",
+      cta: "See all commands",
+    },
     commandsPage: {
       meta: {
         title: "Coldvault — Claude commands & skills reference",
@@ -254,6 +297,11 @@ export const translations: Record<Locale, Dictionary> = {
         description:
           "Claude selects a skill when its description matches the task. Skills are reusable units that Coldvault composes into the audit pipeline.",
       },
+      toolsSection: {
+        badge: "PIPELINE TOOLS",
+        heading: "Pipeline scripts",
+        description: "The scripts under scripts/ that the commands and skills drive. None of them executes code from target/; the pipeline stages write numbered artifacts to reports/.",
+      },
       outputLabel: "Output",
       cta: {
         title: "Every command is read-only on target/",
@@ -262,6 +310,20 @@ export const translations: Record<Locale, Dictionary> = {
         button: "Read the audit protocol",
       },
       descriptions: {
+        cmd_coldvault_audit:
+          "Audit a library before you depend on it: pin the coordinate (npm:pkg@ver), resolve the full closure in a disposable GitHub container, certify “scanned == executed”, run the pipeline, return a go/no-go report.",
+        skill_coldvault_audit:
+          "Portable library-intake skill (install-skill.sh makes it available from any project). 16 ecosystems plus github/url/local source modes, attack-surface checklists, and no Claude key exposed to untrusted code.",
+        tool_fetch_target:
+          "Resolves and freezes a library's full transitive closure into target/ — container-only, lifecycle scripts disabled, credentials scrubbed. One adapter per ecosystem.",
+        tool_provenance_check:
+          "Certifies that what is scanned is what will execute. Flags version drift, missing integrity, install hooks, non-registry dependencies and overrides.",
+        tool_scan_lock:
+          "Declarative scanner registry. Selects the pinned tools that fit the closure, runs “network none” tools isolated, and writes a manifest of what ran and what was skipped.",
+        tool_triage:
+          "Reachability triage: digest → judge each finding (not_exploitable / theoretical / confirmed / waived) → check → apply. Dated waivers, verdict provenance checks, GO / REVIEW / NO-GO gate.",
+        tool_show_file:
+          "Masked reader for files that may hold secrets (.env, compose, settings). Values never reach the transcript or the report.",
         cmd_audit:
           "Full audit pipeline: context → secrets → SCA → SAST → malware → IaC → payload analysis → SUMMARY.md + SUMMARY.html.",
         cmd_defensive_payload_analysis:
@@ -426,6 +488,32 @@ export const translations: Record<Locale, Dictionary> = {
       github: "GitHub",
       poweredBy: "Propulsé par Claude Code",
     },
+    libAudit: {
+      badge: "NOUVEAU · AUDIT DE BIBLIOTHÈQUE",
+      title1: "Vérifiez une dépendance",
+      title2: "avant de l'installer",
+      desc: "Pointez /coldvault-audit sur une coordonnée épinglée. Coldvault résout toute la fermeture transitive dans un conteneur GitHub jetable, certifie que ce qui a été scanné est bien ce qui s'exécutera, puis rend un verdict go/no-go — rien ne s'installe jamais sur votre machine.",
+      items: [
+        {
+          title: "Scanné == exécuté",
+          desc: "Chaque dépendance est épinglée avec son hash d'intégrité, scripts d'installation désactivés. Overrides, hooks d'installation et sources hors registre sont signalés dans 00-provenance.json — le « mirage » n'a nulle part où se cacher.",
+        },
+        {
+          title: "Registre de scanners déclaratif",
+          desc: "scanners.lock fixe quels outils tournent et comment. Chaque audit retient ceux qui correspondent à la stack, lance les scanners de code sans réseau et consigne ce qui a tourné dans un manifeste.",
+        },
+        {
+          title: "Triage d'atteignabilité",
+          desc: "Chaque résultat reçoit un verdict motivé — non exploitable, théorique, confirmé ou dérogé. Les dérogations portent une date d'expiration. La barrière répond GO, REVIEW ou NO-GO.",
+        },
+        {
+          title: "Aucune clé à voler",
+          desc: "Le conteneur qui touche au code non fiable ne porte aucun identifiant Claude, et les fichiers à secrets sont lus masqués. La synthèse se fait dans votre session.",
+        },
+      ],
+      ecosystemsLabel: "Écosystèmes couverts",
+      cta: "Voir toutes les commandes",
+    },
     commandsPage: {
       meta: {
         title: "Coldvault — Référence des commandes et compétences Claude",
@@ -460,6 +548,11 @@ export const translations: Record<Locale, Dictionary> = {
         description:
           "Claude sélectionne une compétence quand sa description correspond à la tâche. Les compétences sont des unités réutilisables que Coldvault compose dans la pipeline d'audit.",
       },
+      toolsSection: {
+        badge: "OUTILS DU PIPELINE",
+        heading: "Scripts du pipeline",
+        description: "Les scripts de scripts/ pilotés par les commandes et les skills. Aucun n'exécute de code issu de target/ ; les étapes du pipeline écrivent des artefacts numérotés dans reports/.",
+      },
       outputLabel: "Sortie",
       cta: {
         title: "Chaque commande reste en lecture seule sur target/",
@@ -468,6 +561,20 @@ export const translations: Record<Locale, Dictionary> = {
         button: "Lire le protocole d'audit",
       },
       descriptions: {
+        cmd_coldvault_audit:
+          "Auditer une bibliothèque avant d'en dépendre : épingle la coordonnée (npm:pkg@ver), résout toute la fermeture dans un conteneur GitHub jetable, certifie « scanné == exécuté », lance le pipeline et rend un rapport go/no-go.",
+        skill_coldvault_audit:
+          "Skill portable d'admission de bibliothèques (install-skill.sh le rend disponible depuis n'importe quel projet). 16 écosystèmes plus les modes source github/url/local, des checklists de surfaces d'attaque, et aucune clé Claude exposée au code non fiable.",
+        tool_fetch_target:
+          "Résout et fige toute la fermeture transitive d'une bibliothèque dans target/ — en conteneur uniquement, scripts de cycle de vie désactivés, identifiants purgés. Un adaptateur par écosystème.",
+        tool_provenance_check:
+          "Certifie que ce qui est scanné est ce qui s'exécutera. Signale les écarts de version, l'intégrité manquante, les hooks d'installation, les dépendances hors registre et les overrides.",
+        tool_scan_lock:
+          "Registre de scanners déclaratif. Sélectionne les outils épinglés adaptés à la fermeture, isole du réseau ceux déclarés « network none » et écrit un manifeste de ce qui a tourné ou été ignoré.",
+        tool_triage:
+          "Triage d'atteignabilité : digest → verdict sur chaque résultat (not_exploitable / theoretical / confirmed / waived) → check → apply. Dérogations datées, provenance des verdicts vérifiée, barrière GO / REVIEW / NO-GO.",
+        tool_show_file:
+          "Lecteur masqué pour les fichiers susceptibles de contenir des secrets (.env, compose, settings). Les valeurs n'atteignent jamais la transcription ni le rapport.",
         cmd_audit:
           "Pipeline d'audit complet : contexte → secrets → SCA → SAST → malware → IaC → analyse de payload → SUMMARY.md + SUMMARY.html.",
         cmd_defensive_payload_analysis:
@@ -626,6 +733,32 @@ export const translations: Record<Locale, Dictionary> = {
       github: "GitHub",
       poweredBy: "Unterstützt von Claude Code",
     },
+    libAudit: {
+      badge: "NEU · BIBLIOTHEKS-AUDIT",
+      title1: "Prüfen Sie eine Abhängigkeit,",
+      title2: "bevor Sie sie installieren",
+      desc: "Richten Sie /coldvault-audit auf eine festgepinnte Koordinate. Coldvault löst die vollständige transitive Abhängigkeitshülle in einem Wegwerf-Container auf GitHub auf, bescheinigt, dass das Gescannte auch das ist, was ausgeführt wird, und liefert ein Go/No-Go-Urteil — auf Ihrem Rechner wird nie etwas installiert.",
+      items: [
+        {
+          title: "Gescannt == ausgeführt",
+          desc: "Jede Abhängigkeit wird mit ihrem Integritäts-Hash gepinnt, Installationsskripte sind aus. Overrides, Install-Hooks und Quellen außerhalb der Registry werden in 00-provenance.json gemeldet — die „Fata Morgana“ kann sich nirgends verstecken.",
+        },
+        {
+          title: "Deklaratives Scanner-Register",
+          desc: "scanners.lock legt fest, welche Tools wie laufen. Jedes Audit wählt die zum Stack passenden aus, führt Code-Scanner ohne Netzwerk aus und hält in einem Manifest fest, was gelaufen ist.",
+        },
+        {
+          title: "Erreichbarkeits-Triage",
+          desc: "Jeder Befund erhält ein begründetes Urteil — nicht ausnutzbar, theoretisch, bestätigt oder vorläufig akzeptiert. Ausnahmen tragen ein Ablaufdatum. Das Gate antwortet GO, REVIEW oder NO-GO.",
+        },
+        {
+          title: "Kein Schlüssel zum Stehlen",
+          desc: "Der Container, der nicht vertrauenswürdigen Code berührt, trägt keine Claude-Zugangsdaten, und Dateien mit Geheimnissen werden maskiert gelesen. Die Synthese läuft in Ihrer Sitzung.",
+        },
+      ],
+      ecosystemsLabel: "Abgedeckte Ökosysteme",
+      cta: "Alle Befehle ansehen",
+    },
     commandsPage: {
       meta: {
         title: "Coldvault — Referenz für Claude-Befehle und -Skills",
@@ -660,6 +793,11 @@ export const translations: Record<Locale, Dictionary> = {
         description:
           "Claude wählt einen Skill, wenn seine Beschreibung zur Aufgabe passt. Skills sind wiederverwendbare Einheiten, die Coldvault zur Audit-Pipeline komponiert.",
       },
+      toolsSection: {
+        badge: "PIPELINE-TOOLS",
+        heading: "Pipeline-Skripte",
+        description: "Die Skripte unter scripts/, die von den Befehlen und Skills gesteuert werden. Keines führt Code aus target/ aus; die Pipeline-Stufen schreiben nummerierte Artefakte nach reports/.",
+      },
       outputLabel: "Ausgabe",
       cta: {
         title: "Jeder Befehl ist schreibgeschützt auf target/",
@@ -668,6 +806,20 @@ export const translations: Record<Locale, Dictionary> = {
         button: "Audit-Protokoll lesen",
       },
       descriptions: {
+        cmd_coldvault_audit:
+          "Eine Bibliothek prüfen, bevor Sie von ihr abhängen: Koordinate pinnen (npm:pkg@ver), die vollständige Abhängigkeitshülle in einem Wegwerf-Container auf GitHub auflösen, „gescannt == ausgeführt“ bescheinigen, die Pipeline ausführen und einen Go/No-Go-Bericht liefern.",
+        skill_coldvault_audit:
+          "Portabler Skill für die Aufnahme von Bibliotheken (install-skill.sh macht ihn in jedem Projekt verfügbar). 16 Ökosysteme plus die Quellmodi github/url/local, Checklisten für Angriffsflächen und kein Claude-Schlüssel in Reichweite von nicht vertrauenswürdigem Code.",
+        tool_fetch_target:
+          "Löst die vollständige transitive Abhängigkeitshülle einer Bibliothek auf und friert sie in target/ ein — nur im Container, Lifecycle-Skripte deaktiviert, Zugangsdaten entfernt. Ein Adapter pro Ökosystem.",
+        tool_provenance_check:
+          "Bescheinigt, dass das Gescannte das ist, was ausgeführt wird. Meldet Versionsabweichungen, fehlende Integrität, Install-Hooks, Abhängigkeiten außerhalb der Registry und Overrides.",
+        tool_scan_lock:
+          "Deklaratives Scanner-Register. Wählt die gepinnten Tools aus, die zur Abhängigkeitshülle passen, führt „network none“-Tools isoliert aus und schreibt ein Manifest darüber, was lief und was übersprungen wurde.",
+        tool_triage:
+          "Erreichbarkeits-Triage: digest → jeden Befund beurteilen (not_exploitable / theoretical / confirmed / waived) → check → apply. Datierte Ausnahmen, geprüfte Herkunft der Urteile, Gate GO / REVIEW / NO-GO.",
+        tool_show_file:
+          "Maskierender Leser für Dateien, die Geheimnisse enthalten können (.env, compose, settings). Die Werte gelangen nie ins Transkript oder in den Bericht.",
         cmd_audit:
           "Vollständige Audit-Pipeline: Kontext → Secrets → SCA → SAST → Malware → IaC → Payload-Analyse → SUMMARY.md + SUMMARY.html.",
         cmd_defensive_payload_analysis:
@@ -829,6 +981,32 @@ export const translations: Record<Locale, Dictionary> = {
       github: "GitHub",
       poweredBy: "Impulsado por Claude Code",
     },
+    libAudit: {
+      badge: "NUEVO · AUDITORÍA DE BIBLIOTECAS",
+      title1: "Examina una dependencia",
+      title2: "antes de instalarla",
+      desc: "Apunta /coldvault-audit a una coordenada fijada. Coldvault resuelve todo el cierre transitivo dentro de un contenedor desechable de GitHub, certifica que lo escaneado es lo que se ejecutará y devuelve un veredicto go/no-go — nada se instala nunca en tu máquina.",
+      items: [
+        {
+          title: "Escaneado == ejecutado",
+          desc: "Cada dependencia queda fijada con su hash de integridad y los scripts de instalación desactivados. Los overrides, los hooks de instalación y las fuentes ajenas al registro se señalan en 00-provenance.json — el «espejismo» no tiene dónde esconderse.",
+        },
+        {
+          title: "Registro declarativo de escáneres",
+          desc: "scanners.lock fija qué herramientas se ejecutan y cómo. Cada auditoría elige las que encajan con el stack, ejecuta los escáneres de código sin red y anota en un manifiesto lo que se ejecutó.",
+        },
+        {
+          title: "Triaje de alcanzabilidad",
+          desc: "Cada hallazgo recibe un veredicto razonado — no explotable, teórico, confirmado o exceptuado. Las excepciones llevan fecha de caducidad. La barrera responde GO, REVIEW o NO-GO.",
+        },
+        {
+          title: "Ninguna clave que robar",
+          desc: "El contenedor que toca código no confiable no lleva ninguna credencial de Claude, y los archivos con secretos se leen enmascarados. La síntesis se hace en tu sesión.",
+        },
+      ],
+      ecosystemsLabel: "Ecosistemas cubiertos",
+      cta: "Ver todos los comandos",
+    },
     commandsPage: {
       meta: {
         title: "Coldvault — Referencia de comandos y skills de Claude",
@@ -863,6 +1041,11 @@ export const translations: Record<Locale, Dictionary> = {
         description:
           "Claude elige un skill cuando su descripción encaja con la tarea. Los skills son unidades reutilizables que Coldvault compone en la pipeline de auditoría.",
       },
+      toolsSection: {
+        badge: "HERRAMIENTAS DEL PIPELINE",
+        heading: "Scripts del pipeline",
+        description: "Los scripts de scripts/ que dirigen los comandos y los skills. Ninguno ejecuta código de target/; las etapas del pipeline escriben artefactos numerados en reports/.",
+      },
       outputLabel: "Salida",
       cta: {
         title: "Todos los comandos son de solo lectura sobre target/",
@@ -871,6 +1054,20 @@ export const translations: Record<Locale, Dictionary> = {
         button: "Leer el protocolo de auditoría",
       },
       descriptions: {
+        cmd_coldvault_audit:
+          "Audita una biblioteca antes de depender de ella: fija la coordenada (npm:pkg@ver), resuelve todo el cierre en un contenedor desechable de GitHub, certifica «escaneado == ejecutado», ejecuta el pipeline y devuelve un informe go/no-go.",
+        skill_coldvault_audit:
+          "Skill portable de admisión de bibliotecas (install-skill.sh lo deja disponible desde cualquier proyecto). 16 ecosistemas más los modos de fuente github/url/local, listas de comprobación de superficies de ataque y ninguna clave de Claude expuesta al código no confiable.",
+        tool_fetch_target:
+          "Resuelve y congela todo el cierre transitivo de una biblioteca en target/ — solo en contenedor, scripts de ciclo de vida desactivados, credenciales eliminadas. Un adaptador por ecosistema.",
+        tool_provenance_check:
+          "Certifica que lo escaneado es lo que se ejecutará. Señala desviaciones de versión, integridad ausente, hooks de instalación, dependencias ajenas al registro y overrides.",
+        tool_scan_lock:
+          "Registro declarativo de escáneres. Selecciona las herramientas fijadas que encajan con el cierre, ejecuta aisladas las declaradas «network none» y escribe un manifiesto de lo que se ejecutó y lo que se omitió.",
+        tool_triage:
+          "Triaje de alcanzabilidad: digest → juzgar cada hallazgo (not_exploitable / theoretical / confirmed / waived) → check → apply. Excepciones con fecha, procedencia de los veredictos verificada, barrera GO / REVIEW / NO-GO.",
+        tool_show_file:
+          "Lector enmascarado para archivos que pueden contener secretos (.env, compose, settings). Los valores nunca llegan a la transcripción ni al informe.",
         cmd_audit:
           "Pipeline completa de auditoría: contexto → secretos → SCA → SAST → malware → IaC → análisis de payload → SUMMARY.md + SUMMARY.html.",
         cmd_defensive_payload_analysis:
@@ -1019,6 +1216,32 @@ export const translations: Record<Locale, Dictionary> = {
       github: "GitHub",
       poweredBy: "由 Claude Code 驱动",
     },
+    libAudit: {
+      badge: "新功能 · 依赖库审计",
+      title1: "先审查依赖,",
+      title2: "再决定安装",
+      desc: "把 /coldvault-audit 指向一个锁定版本的坐标。Coldvault 在一次性的 GitHub 容器中解析完整的传递依赖闭包,证明被扫描的内容就是将要执行的内容,并给出 go/no-go 结论——整个过程不会在你的机器上安装任何东西。",
+      items: [
+        {
+          title: "所扫即所执行",
+          desc: "每个依赖都按完整性哈希锁定,安装脚本全部关闭。overrides、安装钩子和非注册表来源都会记录在 00-provenance.json 中——“幻象”无处藏身。",
+        },
+        {
+          title: "声明式扫描器注册表",
+          desc: "scanners.lock 固定了运行哪些工具以及如何运行。每次审计挑选与技术栈匹配的工具,在断网状态下运行代码扫描器,并把实际运行情况写入清单。",
+        },
+        {
+          title: "可达性研判",
+          desc: "每条发现都会得到一个附带理由的结论——不可利用、理论存在、已确认或暂时豁免。豁免必须带到期日。闸门给出 GO、REVIEW 或 NO-GO。",
+        },
+        {
+          title: "无密钥可偷",
+          desc: "接触不可信代码的容器不携带任何 Claude 凭据,可能含有机密的文件以掩码方式读取。综合分析回到你的会话中完成。",
+        },
+      ],
+      ecosystemsLabel: "支持的生态",
+      cta: "查看全部命令",
+    },
     commandsPage: {
       meta: {
         title: "Coldvault — Claude 命令与技能参考",
@@ -1053,6 +1276,11 @@ export const translations: Record<Locale, Dictionary> = {
         description:
           "当技能描述与任务匹配时，Claude 会自动选中。技能是 Coldvault 组装进审计流水线的可复用单元。",
       },
+      toolsSection: {
+        badge: "流水线工具",
+        heading: "流水线脚本",
+        description: "scripts/ 下由命令和技能驱动的脚本。它们都不会执行 target/ 中的代码;流水线各阶段把带编号的产物写入 reports/。",
+      },
       outputLabel: "输出",
       cta: {
         title: "每个命令对 target/ 都是只读",
@@ -1061,6 +1289,20 @@ export const translations: Record<Locale, Dictionary> = {
         button: "阅读审计协议",
       },
       descriptions: {
+        cmd_coldvault_audit:
+          "在依赖一个库之前先审计它:锁定坐标(npm:pkg@ver),在一次性的 GitHub 容器中解析完整闭包,证明“所扫即所执行”,运行流水线,并返回 go/no-go 报告。",
+        skill_coldvault_audit:
+          "可移植的依赖库准入技能(install-skill.sh 让它在任何项目中都可用)。覆盖 16 个生态以及 github/url/local 源码模式,附带攻击面检查清单,且不会向不可信代码暴露任何 Claude 密钥。",
+        tool_fetch_target:
+          "解析一个库的完整传递闭包并冻结到 target/——仅在容器中运行,生命周期脚本禁用,凭据已清除。每个生态一个适配器。",
+        tool_provenance_check:
+          "证明被扫描的内容就是将要执行的内容。标记版本漂移、缺失的完整性校验、安装钩子、非注册表依赖以及 overrides。",
+        tool_scan_lock:
+          "声明式扫描器注册表。挑选与闭包匹配的已锁定工具,隔离运行声明为“network none”的工具,并写出记录哪些已运行、哪些被跳过的清单。",
+        tool_triage:
+          "可达性研判:digest → 逐条判定(not_exploitable / theoretical / confirmed / waived)→ check → apply。豁免带日期,结论来源经过校验,闸门为 GO / REVIEW / NO-GO。",
+        tool_show_file:
+          "用于读取可能含有机密的文件(.env、compose、settings)的掩码阅读器。真实值绝不会进入对话记录或报告。",
         cmd_audit:
           "完整审计流水线：上下文 → 密钥 → SCA → SAST → 恶意软件 → IaC → 载荷分析 → SUMMARY.md + SUMMARY.html。",
         cmd_defensive_payload_analysis:
@@ -1221,6 +1463,32 @@ export const translations: Record<Locale, Dictionary> = {
       github: "GitHub",
       poweredBy: "Claude Code によって駆動",
     },
+    libAudit: {
+      badge: "NEW · ライブラリ監査",
+      title1: "依存関係は、",
+      title2: "インストール前に検証する",
+      desc: "バージョンを固定した座標を /coldvault-audit に渡すだけ。Coldvault は使い捨ての GitHub コンテナ内で推移的依存関係のクロージャ全体を解決し、スキャンしたものが実際に実行されるものと同一であることを証明して、go/no-go の判定を返します。あなたのマシンには何もインストールされません。",
+      items: [
+        {
+          title: "スキャン == 実行",
+          desc: "すべての依存関係を完全性ハッシュ付きで固定し、インストールスクリプトは無効化。overrides、インストールフック、レジストリ外のソースは 00-provenance.json に記録され、「蜃気楼」に隠れ場所はありません。",
+        },
+        {
+          title: "宣言的なスキャナーレジストリ",
+          desc: "scanners.lock が、どのツールをどう実行するかを固定します。監査ごとにスタックに合うツールを選び、コードスキャナーをネットワークなしで実行し、実行内容をマニフェストに記録します。",
+        },
+        {
+          title: "到達可能性トリアージ",
+          desc: "すべての検出結果に理由付きの判定が付きます — 悪用不可、理論上、確認済み、一時的に許容。許容には期限日が必須です。ゲートは GO、REVIEW、NO-GO のいずれかを返します。",
+        },
+        {
+          title: "盗まれる鍵がない",
+          desc: "信頼できないコードに触れるコンテナは Claude の認証情報を一切持たず、シークレットを含み得るファイルはマスクして読み取ります。統合分析はあなたのセッション側で行います。",
+        },
+      ],
+      ecosystemsLabel: "対応エコシステム",
+      cta: "すべてのコマンドを見る",
+    },
     commandsPage: {
       meta: {
         title: "Coldvault — Claude コマンド & スキル リファレンス",
@@ -1255,6 +1523,11 @@ export const translations: Record<Locale, Dictionary> = {
         description:
           "Claude は説明文とタスクが一致するスキルを選びます。スキルは Coldvault が監査パイプラインに組み合わせる再利用可能な単位です。",
       },
+      toolsSection: {
+        badge: "パイプラインツール",
+        heading: "パイプラインスクリプト",
+        description: "コマンドとスキルが呼び出す scripts/ 配下のスクリプトです。いずれも target/ のコードを実行せず、パイプラインの各段階は番号付きの成果物を reports/ に書き出します。",
+      },
       outputLabel: "出力",
       cta: {
         title: "どのコマンドも target/ に対して読み取り専用",
@@ -1263,6 +1536,20 @@ export const translations: Record<Locale, Dictionary> = {
         button: "監査プロトコルを読む",
       },
       descriptions: {
+        cmd_coldvault_audit:
+          "依存する前にライブラリを監査します。座標を固定し(npm:pkg@ver)、使い捨ての GitHub コンテナでクロージャ全体を解決し、「スキャン == 実行」を証明してパイプラインを実行し、go/no-go レポートを返します。",
+        skill_coldvault_audit:
+          "ライブラリ受け入れ用のポータブルなスキル(install-skill.sh でどのプロジェクトからも利用可能)。16 のエコシステムに加えて github/url/local のソースモード、攻撃対象領域のチェックリストを備え、信頼できないコードに Claude のキーを晒しません。",
+        tool_fetch_target:
+          "ライブラリの推移的クロージャ全体を解決し、target/ に凍結します — コンテナ内限定、ライフサイクルスクリプト無効、認証情報は除去済み。エコシステムごとにアダプターが 1 つ。",
+        tool_provenance_check:
+          "スキャンしたものが実行されるものと同一であることを証明します。バージョンのずれ、完全性情報の欠落、インストールフック、レジストリ外の依存関係、overrides を検出します。",
+        tool_scan_lock:
+          "宣言的なスキャナーレジストリ。クロージャに合う固定済みツールを選び、「network none」のツールを隔離して実行し、何が実行され何がスキップされたかのマニフェストを書き出します。",
+        tool_triage:
+          "到達可能性トリアージ:digest → 各検出結果を判定(not_exploitable / theoretical / confirmed / waived)→ check → apply。期限付きの許容、判定の出所検証、GO / REVIEW / NO-GO のゲート。",
+        tool_show_file:
+          "シークレットを含み得るファイル(.env、compose、settings)用のマスク付きリーダー。値がトランスクリプトやレポートに出ることはありません。",
         cmd_audit:
           "監査フルパイプライン:コンテキスト → シークレット → SCA → SAST → マルウェア → IaC → ペイロード解析 → SUMMARY.md + SUMMARY.html。",
         cmd_defensive_payload_analysis:
@@ -1417,6 +1704,32 @@ export const translations: Record<Locale, Dictionary> = {
       github: "GitHub",
       poweredBy: "Claude Code 기반",
     },
+    libAudit: {
+      badge: "NEW · 라이브러리 감사",
+      title1: "의존성은",
+      title2: "설치하기 전에 검증하세요",
+      desc: "버전을 고정한 좌표를 /coldvault-audit에 넘기세요. Coldvault는 일회용 GitHub 컨테이너 안에서 전이 의존성 클로저 전체를 해석하고, 스캔한 것이 실제로 실행될 것과 같다는 점을 증명한 뒤 go/no-go 판정을 돌려줍니다. 여러분의 머신에는 아무것도 설치되지 않습니다.",
+      items: [
+        {
+          title: "스캔 == 실행",
+          desc: "모든 의존성을 무결성 해시와 함께 고정하고 설치 스크립트는 끕니다. overrides, 설치 훅, 레지스트리 밖의 소스는 00-provenance.json에 기록됩니다 — ‘신기루’가 숨을 곳은 없습니다.",
+        },
+        {
+          title: "선언형 스캐너 레지스트리",
+          desc: "scanners.lock이 어떤 도구를 어떻게 실행할지 고정합니다. 감사마다 스택에 맞는 도구를 골라 코드 스캐너를 네트워크 없이 실행하고, 실행 내역을 매니페스트에 남깁니다.",
+        },
+        {
+          title: "도달 가능성 트리아지",
+          desc: "모든 발견 항목에 근거가 붙은 판정이 내려집니다 — 악용 불가, 이론적, 확인됨, 한시적 허용. 허용에는 만료일이 있어야 합니다. 게이트는 GO, REVIEW, NO-GO 중 하나로 답합니다.",
+        },
+        {
+          title: "훔칠 키가 없습니다",
+          desc: "신뢰할 수 없는 코드를 다루는 컨테이너에는 Claude 자격 증명이 전혀 없고, 비밀이 담겼을 수 있는 파일은 마스킹해서 읽습니다. 종합 분석은 여러분의 세션에서 이루어집니다.",
+        },
+      ],
+      ecosystemsLabel: "지원 생태계",
+      cta: "모든 명령 보기",
+    },
     commandsPage: {
       meta: {
         title: "Coldvault — Claude 명령어 및 스킬 레퍼런스",
@@ -1451,6 +1764,11 @@ export const translations: Record<Locale, Dictionary> = {
         description:
           "Claude는 설명이 작업과 일치하는 스킬을 고릅니다. 스킬은 Coldvault가 감사 파이프라인에 조합하는 재사용 가능한 단위입니다.",
       },
+      toolsSection: {
+        badge: "파이프라인 도구",
+        heading: "파이프라인 스크립트",
+        description: "명령과 스킬이 구동하는 scripts/ 아래의 스크립트입니다. 어느 것도 target/의 코드를 실행하지 않으며, 파이프라인 단계는 번호가 붙은 산출물을 reports/에 기록합니다.",
+      },
       outputLabel: "출력",
       cta: {
         title: "모든 명령은 target/에 대해 읽기 전용",
@@ -1459,6 +1777,20 @@ export const translations: Record<Locale, Dictionary> = {
         button: "감사 프로토콜 읽기",
       },
       descriptions: {
+        cmd_coldvault_audit:
+          "의존하기 전에 라이브러리를 감사합니다. 좌표를 고정하고(npm:pkg@ver), 일회용 GitHub 컨테이너에서 클로저 전체를 해석하고, ‘스캔 == 실행’을 증명한 뒤 파이프라인을 실행해 go/no-go 보고서를 돌려줍니다.",
+        skill_coldvault_audit:
+          "라이브러리 도입용 포터블 스킬입니다(install-skill.sh로 어느 프로젝트에서든 사용 가능). 16개 생태계와 github/url/local 소스 모드, 공격 표면 체크리스트를 갖추었고, 신뢰할 수 없는 코드에 Claude 키를 노출하지 않습니다.",
+        tool_fetch_target:
+          "라이브러리의 전이 클로저 전체를 해석해 target/에 동결합니다 — 컨테이너 전용, 라이프사이클 스크립트 비활성화, 자격 증명 제거. 생태계마다 어댑터 하나.",
+        tool_provenance_check:
+          "스캔한 것이 실행될 것과 같다는 점을 증명합니다. 버전 불일치, 누락된 무결성 정보, 설치 훅, 레지스트리 밖 의존성, overrides를 표시합니다.",
+        tool_scan_lock:
+          "선언형 스캐너 레지스트리. 클로저에 맞는 고정된 도구를 선택하고, ‘network none’ 도구를 격리해 실행하며, 무엇이 실행되고 무엇이 건너뛰어졌는지 매니페스트로 기록합니다.",
+        tool_triage:
+          "도달 가능성 트리아지: digest → 각 발견 항목 판정(not_exploitable / theoretical / confirmed / waived) → check → apply. 기한이 있는 허용, 판정 출처 검증, GO / REVIEW / NO-GO 게이트.",
+        tool_show_file:
+          "비밀이 담겼을 수 있는 파일(.env, compose, settings)을 위한 마스킹 리더입니다. 값은 대화 기록이나 보고서에 절대 나타나지 않습니다.",
         cmd_audit:
           "전체 감사 파이프라인: 컨텍스트 → 시크릿 → SCA → SAST → 악성코드 → IaC → 페이로드 분석 → SUMMARY.md + SUMMARY.html.",
         cmd_defensive_payload_analysis:
@@ -1611,6 +1943,32 @@ export const translations: Record<Locale, Dictionary> = {
       github: "GitHub",
       poweredBy: "مدعوم من Claude Code",
     },
+    libAudit: {
+      badge: "جديد · تدقيق المكتبات",
+      title1: "افحص الاعتمادية",
+      title2: "قبل أن تثبّتها",
+      desc: "وجّه ‎/coldvault-audit‎ إلى إحداثية مثبّتة الإصدار. يحلّ Coldvault شجرة الاعتماديات الكاملة داخل حاوية GitHub مؤقتة، ويشهد بأن ما تم فحصه هو نفسه ما سيُنفَّذ، ثم يعيد حكم go/no-go — ولا يُثبَّت أي شيء على جهازك إطلاقًا.",
+      items: [
+        {
+          title: "المفحوص == المنفَّذ",
+          desc: "تُثبَّت كل اعتمادية مع تجزئة سلامتها، وتُعطَّل سكربتات التثبيت. تُسجَّل الـ overrides وخطافات التثبيت والمصادر الخارجة عن السجل في ‎00-provenance.json‎ — فلا يجد «السراب» مكانًا يختبئ فيه.",
+        },
+        {
+          title: "سجل ماسحات تصريحي",
+          desc: "يحدّد ‎scanners.lock‎ الأدوات التي تعمل وطريقة تشغيلها. يختار كل تدقيق ما يناسب التقنيات المستخدمة، ويشغّل ماسحات الشيفرة بلا شبكة، ويدوّن ما تم تشغيله في بيان.",
+        },
+        {
+          title: "فرز قابلية الوصول",
+          desc: "تحصل كل نتيجة على حكم معلَّل — غير قابلة للاستغلال، نظرية، مؤكدة، أو مستثناة مؤقتًا. تحمل الاستثناءات تاريخ انتهاء. وتجيب البوابة بـ GO أو REVIEW أو NO-GO.",
+        },
+        {
+          title: "لا مفتاح يُسرق",
+          desc: "الحاوية التي تتعامل مع الشيفرة غير الموثوقة لا تحمل أي بيانات اعتماد لـ Claude، والملفات التي قد تحوي أسرارًا تُقرأ مقنَّعة. أما التحليل النهائي فيجري في جلستك.",
+        },
+      ],
+      ecosystemsLabel: "المنظومات المدعومة",
+      cta: "عرض كل الأوامر",
+    },
     commandsPage: {
       meta: {
         title: "Coldvault — مرجع أوامر ومهارات Claude",
@@ -1645,6 +2003,11 @@ export const translations: Record<Locale, Dictionary> = {
         description:
           "يختار Claude مهارة عندما يطابق وصفُها المهمة. المهارات وحدات قابلة لإعادة الاستعمال يركّبها Coldvault ضمن خط أنابيب التدقيق.",
       },
+      toolsSection: {
+        badge: "أدوات خط المعالجة",
+        heading: "سكربتات خط المعالجة",
+        description: "السكربتات الموجودة في ‎scripts/‎ التي تشغّلها الأوامر والمهارات. لا ينفّذ أيٌّ منها شيفرة من ‎target/‎، وتكتب مراحل خط المعالجة مخرجات مرقَّمة في ‎reports/‎.",
+      },
       outputLabel: "المخرجات",
       cta: {
         title: "جميع الأوامر للقراءة فقط على target/",
@@ -1653,6 +2016,20 @@ export const translations: Record<Locale, Dictionary> = {
         button: "اقرأ بروتوكول التدقيق",
       },
       descriptions: {
+        cmd_coldvault_audit:
+          "دقّق مكتبة قبل الاعتماد عليها: ثبّت الإحداثية (npm:pkg@ver)، وحُلّ الشجرة الكاملة في حاوية GitHub مؤقتة، واشهد بأن «المفحوص == المنفَّذ»، ثم شغّل خط المعالجة واحصل على تقرير go/no-go.",
+        skill_coldvault_audit:
+          "مهارة محمولة لقبول المكتبات (يجعلها install-skill.sh متاحة من أي مشروع). 16 منظومة إضافةً إلى أوضاع المصدر github/url/local، وقوائم تحقق لأسطح الهجوم، ودون كشف أي مفتاح Claude للشيفرة غير الموثوقة.",
+        tool_fetch_target:
+          "يحلّ شجرة الاعتماديات الكاملة لمكتبة ويجمّدها في ‎target/‎ — داخل الحاوية فقط، مع تعطيل سكربتات دورة الحياة وإزالة بيانات الاعتماد. مُحوِّل واحد لكل منظومة.",
+        tool_provenance_check:
+          "يشهد بأن ما يُفحص هو ما سيُنفَّذ. ينبّه إلى انحراف الإصدارات، وغياب بيانات السلامة، وخطافات التثبيت، والاعتماديات الخارجة عن السجل، والـ overrides.",
+        tool_scan_lock:
+          "سجل ماسحات تصريحي. يختار الأدوات المثبّتة المناسبة للشجرة، ويشغّل أدوات «network none» معزولة، ويكتب بيانًا بما تم تشغيله وما تم تخطّيه.",
+        tool_triage:
+          "فرز قابلية الوصول: digest ← الحكم على كل نتيجة (not_exploitable / theoretical / confirmed / waived) ← check ← apply. استثناءات مؤرَّخة، وتحقق من مصدر الأحكام، وبوابة GO / REVIEW / NO-GO.",
+        tool_show_file:
+          "قارئ مقنِّع للملفات التي قد تحوي أسرارًا (‎.env‎ و compose و settings). لا تصل القيم أبدًا إلى سجل المحادثة ولا إلى التقرير.",
         cmd_audit:
           "خط تدقيق كامل: سياق → أسرار → SCA → SAST → برمجيات خبيثة → IaC → تحليل حمولة → SUMMARY.md + SUMMARY.html.",
         cmd_defensive_payload_analysis:

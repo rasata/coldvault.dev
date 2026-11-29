@@ -503,7 +503,7 @@ const de: ReportsScaDict = {
     "Single-Version-Paket, 10 Downloads pro Woche. Hohes Supply-Chain-Risiko.",
     "Winziges Paket von 2015 — als Typo-Squat-Vektor zu werten.",
     "Letzte Veröffentlichung 2017. Plausibel typo-squatted. Name ähnelt dem legitimen ethereum-address-validator.",
-    "Versionszeichenfolge 0.0.0 ist ungewöhnlich und bedeutet „nicht veröffentlicht". Autor verifizieren, bevor vertraut wird.",
+    "Versionszeichenfolge 0.0.0 ist ungewöhnlich und bedeutet „nicht veröffentlicht“. Autor verifizieren, bevor vertraut wird.",
     "Geringe Popularität, exakt gepinnt.",
     "Nicht aktiv gepflegt. btoa ist in Node 16+ eingebaut.",
     "Kleines Paket, sicherheitstechnisch nicht geprüft.",

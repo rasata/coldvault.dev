@@ -1,0 +1,22 @@
+{
+  "//": "coldvault triage waivers — copy to coldvault-waivers.json in the AUDITED",
+  "//1": "project (or point triage.py at it). Each waiver temporarily accepts a",
+  "//2": "finding. A waiver MUST carry a reason and an ISO sunset date; an expired",
+  "//3": "waiver fails `triage.py check` (exit 64). Convention from xalgorix's",
+  "//4": ".govulncheck.yaml. `id` matches a CVE/GHSA id, a scanner rule id, or a",
+  "//5": "coldvault finding id from reports/00-triage-digest.json.",
+  "waivers": [
+    {
+      "id": "GHSA-xxxx-yyyy-zzzz",
+      "scope": "package",
+      "reason": "Advisory is in a code path this closure never imports (verified: 0 hits for the vulnerable API). Upstream fix tracked in issue #123.",
+      "sunset": "2026-03-31"
+    },
+    {
+      "id": "weak-hash",
+      "scope": "rule",
+      "reason": "md5 is used only for a non-security cache key in this dependency; no auth/signing path reaches it.",
+      "sunset": "2026-02-15"
+    }
+  ]
+}

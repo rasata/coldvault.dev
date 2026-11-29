@@ -13,16 +13,21 @@ import {
   Bug,
   ChevronsRight,
   Clock,
+  EyeOff,
   FileJson,
   FileText,
+  Fingerprint,
   FlaskConical,
   Github,
   KeyRound,
   LineChart,
+  ListChecks,
   Network,
   Package,
+  PackageCheck,
   Play,
   Radar,
+  Scale,
   ScanSearch,
   Shield,
   ShieldCheck,
@@ -60,6 +65,13 @@ const COMMANDS: CommandItem[] = [
     descriptionKey: "cmd_audit",
     icon: Workflow,
     output: "reports/SUMMARY.md + reports/SUMMARY.html + reports/findings.json",
+  },
+  {
+    slug: "coldvault-audit",
+    descriptionKey: "cmd_coldvault_audit",
+    icon: PackageCheck,
+    output:
+      "reports/00-provenance.json + reports/00-scan-manifest.json + reports/00-triage.json + reports/SUMMARY.md",
   },
   {
     slug: "defensive-payload-analysis",
@@ -113,6 +125,7 @@ const SKILLS: SkillItem[] = [
     icon: Workflow,
   },
   { slug: "audit-context-building", descriptionKey: "skill_audit_context_building", icon: Target },
+  { slug: "coldvault-audit", descriptionKey: "skill_coldvault_audit", icon: PackageCheck },
   { slug: "constant-time-analysis", descriptionKey: "skill_constant_time_analysis", icon: Clock },
   {
     slug: "defensive-payload-analysis",
@@ -148,6 +161,38 @@ const SKILLS: SkillItem[] = [
   },
   { slug: "variant-analysis", descriptionKey: "skill_variant_analysis", icon: FileJson },
   { slug: "yara-malware-hunter", descriptionKey: "skill_yara_malware_hunter", icon: Bug },
+];
+
+const TOOLS: CommandItem[] = [
+  {
+    slug: "scripts/fetch-target.sh",
+    descriptionKey: "tool_fetch_target",
+    icon: Boxes,
+    output: "target/ (frozen closure, install scripts off)",
+  },
+  {
+    slug: "scripts/provenance-check.py",
+    descriptionKey: "tool_provenance_check",
+    icon: Fingerprint,
+    output: "reports/00-provenance.json",
+  },
+  {
+    slug: "scripts/scan-lock.sh",
+    descriptionKey: "tool_scan_lock",
+    icon: ListChecks,
+    output: "reports/00-scan-manifest.json + one report per tool in scripts/scanners.lock",
+  },
+  {
+    slug: "scripts/triage.py",
+    descriptionKey: "tool_triage",
+    icon: Scale,
+    output: "reports/00-triage-digest.json + reports/00-triage.json",
+  },
+  {
+    slug: "scripts/show-file.py",
+    descriptionKey: "tool_show_file",
+    icon: EyeOff,
+  },
 ];
 
 function CommandsPage() {
@@ -193,6 +238,7 @@ function CommandsPage() {
         <Usage />
         <CommandsSection />
         <SkillsSection />
+        <ToolsSection />
         <CTASection />
         <Footer />
       </main>
@@ -273,6 +319,7 @@ function Usage() {
         <pre>
           <code>{`$ claude
 > /audit
+> /coldvault-audit npm:lodash@4.17.21
 > /scan-deps
 > /scan-secrets
 > /security-review origin/main
@@ -317,7 +364,26 @@ function CommandsSection() {
   );
 }
 
-function CommandCard({ item }: { item: CommandItem }) {
+function ToolsSection() {
+  const { t } = useTranslation();
+  return (
+    <section className="mb-14">
+      <SectionHeader
+        badge={t.commandsPage.toolsSection.badge}
+        heading={t.commandsPage.toolsSection.heading}
+        description={t.commandsPage.toolsSection.description}
+        accent="cyan"
+      />
+      <div className="mt-6 grid gap-4 md:grid-cols-2">
+        {TOOLS.map((tool) => (
+          <CommandCard key={tool.slug} item={tool} prefix="" />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function CommandCard({ item, prefix = "/" }: { item: CommandItem; prefix?: string }) {
   const { t } = useTranslation();
   const Icon = item.icon;
   return (
@@ -330,7 +396,8 @@ function CommandCard({ item }: { item: CommandItem }) {
           className="rounded-md border border-[var(--neon-cyan)]/30 bg-[var(--neon-cyan)]/5 px-2.5 py-1 font-mono text-sm font-semibold text-[var(--neon-cyan)]"
           dir="ltr"
         >
-          /{item.slug}
+          {prefix}
+          {item.slug}
         </code>
       </div>
       <p className="text-sm text-foreground/90">
