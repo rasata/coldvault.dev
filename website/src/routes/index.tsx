@@ -19,12 +19,39 @@ import {
   Cpu,
   GitBranch,
   AlertTriangle,
+  Fingerprint,
+  ListChecks,
+  Scale,
+  KeyRound,
+  PackageCheck,
 } from "lucide-react";
 
 const REPO_URL = "https://github.com/rasata/coldvault.dev";
 
 const FEATURE_ICONS = [Snowflake, Container, Bot, FileSearch, ShieldCheck, Lock];
 const STEP_ICONS = [GitBranch, Container, Cpu, Bot, FileSearch];
+const LIB_AUDIT_ICONS = [Fingerprint, ListChecks, Scale, KeyRound];
+const ECOSYSTEMS = [
+  "npm",
+  "PyPI",
+  "Go",
+  "Cargo",
+  "NuGet",
+  "Maven",
+  "Composer",
+  "pub",
+  "RubyGems",
+  "SwiftPM",
+  "Julia",
+  "Conan",
+  "vcpkg",
+  "CRAN",
+  "Deno",
+  "CocoaPods",
+  "github:",
+  "url:",
+  "local:",
+];
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -38,6 +65,7 @@ function Index() {
       <Hero />
       <Threat />
       <Features />
+      <LibraryAudit />
       <HowItWorks />
       <CTA />
       <Footer />
@@ -363,6 +391,85 @@ function FeatureIllustration({ index }: { index: number }) {
         {renderArt()}
       </svg>
     </div>
+  );
+}
+
+function LibraryAudit() {
+  const { t } = useTranslation();
+  return (
+    <section id="library-audit" className="border-t border-border/50 py-32">
+      <div className="mx-auto max-w-7xl px-6">
+        <div className="grid items-start gap-12 lg:grid-cols-2">
+          <div>
+            <Badge className="bg-neon-magenta/15 text-neon-magenta border-neon-magenta/30 font-mono">
+              <PackageCheck className="mr-1.5 h-3 w-3" /> {t.libAudit.badge}
+            </Badge>
+            <h2 className="mt-4 text-4xl font-bold md:text-5xl">
+              {t.libAudit.title1} <span className="text-gradient">{t.libAudit.title2}</span>
+            </h2>
+            <p className="mt-6 text-lg text-muted-foreground">{t.libAudit.desc}</p>
+
+            <div className="mt-8 glass rounded-xl p-4 text-left" dir="ltr">
+              <div className="mb-3 flex items-center gap-2 border-b border-border/50 pb-2">
+                <span className="h-3 w-3 rounded-full bg-destructive/80" />
+                <span className="h-3 w-3 rounded-full bg-yellow-500/80" />
+                <span className="h-3 w-3 rounded-full bg-green-500/80" />
+                <span className="ml-2 font-mono text-xs text-muted-foreground">~/your-project</span>
+              </div>
+              <pre className="overflow-x-auto font-mono text-xs leading-relaxed text-neon-cyan sm:text-sm">
+                {`$ ./install-skill.sh        # once, from your coldvault fork
+$ claude
+> /coldvault-audit npm:lodash@4.17.21
+🧊 closure frozen in a disposable GitHub runner
+→ reports/00-provenance.json   scanned == executed? YES | NO
+→ reports/00-triage.json       gate: GO | REVIEW | NO-GO`}
+              </pre>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            {t.libAudit.items.map((item, i) => {
+              const Icon = LIB_AUDIT_ICONS[i] ?? PackageCheck;
+              return (
+                <div
+                  key={item.title}
+                  className="glass rounded-2xl p-6 transition hover:-translate-y-1 hover:border-neon-magenta/40"
+                >
+                  <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-neon-magenta/30 bg-background/80">
+                    <Icon className="h-5 w-5 text-neon-magenta" />
+                  </div>
+                  <h3 className="mt-4 text-lg font-bold">{item.title}</h3>
+                  <p className="mt-2 text-sm text-muted-foreground">{item.desc}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="mt-12 flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
+          <div>
+            <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+              {t.libAudit.ecosystemsLabel}
+            </div>
+            <ul className="mt-3 flex flex-wrap gap-2" dir="ltr">
+              {ECOSYSTEMS.map((name) => (
+                <li
+                  key={name}
+                  className="rounded-md border border-border/60 bg-card/40 px-2.5 py-1 font-mono text-xs text-foreground/90"
+                >
+                  {name}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <Button asChild variant="outline" className="shrink-0 border-neon-magenta/50">
+            <Link to="/commands">
+              {t.libAudit.cta} <ArrowRight className="ml-2 h-4 w-4 rtl:rotate-180" />
+            </Link>
+          </Button>
+        </div>
+      </div>
+    </section>
   );
 }
 
